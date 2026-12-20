@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.0", "3.1", "3.2", "3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install superjson for the compatibility tests
+        working-directory: test/js
+        run: npm install --no-audit --no-fund
+      - name: Test
+        env:
+          SUPERJSON_REQUIRE_JS: "1"
+        run: bundle exec rake test
+      - name: Build the gem
+        run: gem build superjson.gemspec
